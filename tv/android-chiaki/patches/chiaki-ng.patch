@@ -1,0 +1,170 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 61618b5..d55dba7 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -25,7 +25,7 @@ android {
+     ndkVersion "28.2.13676358"
+ 
+     defaultConfig {
+-        applicationId "com.metallic.chiaki"
++        applicationId "com.nawrastec.gamesubs" // ترجمة اللعبة بالعربي (مبني على chiaki-ng)
+         minSdk 24
+         targetSdk 35
+         versionCode 12
+@@ -55,6 +55,7 @@ android {
+     buildFeatures {
+         viewBinding true
+         prefab true
++        buildConfig true // ترجمة اللعبة بالعربي: نحتاج APPLICATION_ID لعنوان مشاركة السجلات
+     }
+ 
+     compileOptions {
+@@ -132,5 +133,9 @@ dependencies {
+ 
+     implementation libs.oboe
+ 
++    // ترجمة اللعبة بالعربي: واجهة الويب فوق البث + قراءة النص من الشاشة على الجهاز نفسه
++    implementation 'androidx.webkit:webkit:1.12.1'
++    implementation 'com.google.mlkit:text-recognition:16.0.1'
++
+     testImplementation 'junit:junit:4.13.2'
+ }
+diff --git a/android/app/proguard-rules.pro b/android/app/proguard-rules.pro
+index ccbe180..f34a11a 100644
+--- a/android/app/proguard-rules.pro
++++ b/android/app/proguard-rules.pro
+@@ -89,3 +89,9 @@
+     <init>(...);
+     <fields>;
+ }
++
++# ترجمة اللعبة بالعربي: دوال الجسر اللي تناديها صفحة الواجهة (JavaScript) لازم تبقى بأسمائها
++-keepattributes JavascriptInterface
++-keepclassmembers class com.nawrastec.subs.** {
++    @android.webkit.JavascriptInterface <methods>;
++}
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index a9594cb..091ae03 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -16,17 +16,17 @@
+ 
+     <application
+         android:allowBackup="true"
+-        android:icon="@mipmap/ic_launcher"
++        android:icon="@drawable/nawras_icon"
+         android:label="@string/app_name"
+         android:isGame="true"
+-        android:banner="@mipmap/atv_banner"
+-        android:roundIcon="@mipmap/ic_launcher_round"
++        android:banner="@drawable/nawras_banner"
++        android:roundIcon="@drawable/nawras_icon"
+         android:supportsRtl="true"
+         android:theme="@style/AppTheme"
+         tools:ignore="GoogleAppIndexingWarning">
+ 
+         <provider
+-            android:authorities="com.metallic.chiaki.fileprovider"
++            android:authorities="${applicationId}.fileprovider"
+             android:name="androidx.core.content.FileProvider"
+             android:grantUriPermissions="true"
+             android:exported="false">
+@@ -36,8 +36,10 @@
+                 />
+         </provider>
+ 
+-        <activity android:name=".main.MainActivity"
+-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
++        <!-- ترجمة اللعبة بالعربي: الشاشة الأولى (الربط بالجوال والاشتراك) -->
++        <activity android:name="com.nawrastec.subs.SubsHomeActivity"
++            android:theme="@style/StreamTheme"
++            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
+             android:exported="true">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+@@ -46,6 +48,11 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- قائمة أجهزة اللعب حق chiaki-ng (البحث والربط برمز الجهاز) -->
++        <activity android:name=".main.MainActivity"
++            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
++            android:exported="false" />
++
+         <activity
+             android:name=".stream.StreamActivity"
+             android:theme="@style/StreamTheme"
+diff --git a/android/app/src/main/java/com/metallic/chiaki/common/LogManager.kt b/android/app/src/main/java/com/metallic/chiaki/common/LogManager.kt
+index 22c4c0c..aeb95a3 100644
+--- a/android/app/src/main/java/com/metallic/chiaki/common/LogManager.kt
++++ b/android/app/src/main/java/com/metallic/chiaki/common/LogManager.kt
+@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
+ import java.util.*
+ import java.util.regex.Pattern
+ 
+-val fileProviderAuthority = "com.metallic.chiaki.fileprovider"
++val fileProviderAuthority = "${com.metallic.chiaki.BuildConfig.APPLICATION_ID}.fileprovider"
+ private const val baseDirName = "session_logs" // must be in sync with filepaths.xml
+ private val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US)
+ private const val filePrefix = "chiaki_session_"
+diff --git a/android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt b/android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt
+index c15e57c..fbc89e0 100644
+--- a/android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt
++++ b/android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt
+@@ -31,6 +31,7 @@ import com.metallic.chiaki.session.*
+ import com.metallic.chiaki.touchcontrols.DefaultTouchControlsFragment
+ import com.metallic.chiaki.touchcontrols.TouchControlsFragment
+ import com.metallic.chiaki.touchcontrols.TouchpadOnlyFragment
++import com.nawrastec.subs.SubsOverlay
+ import kotlinx.coroutines.Job
+ import kotlinx.coroutines.flow.launchIn
+ import kotlinx.coroutines.flow.onEach
+@@ -54,6 +55,7 @@ class StreamActivity : AppCompatActivity()
+ 	private lateinit var insetsController: WindowInsetsControllerCompat
+ 
+ 	private val uiVisibilityHandler = Handler(Looper.getMainLooper())
++	private var subs: SubsOverlay? = null // طبقة الترجمة العربية (إذا انفتح البث من تطبيق الترجمة)
+ 
+ 	override fun onCreate(savedInstanceState: Bundle?)
+ 	{
+@@ -117,6 +119,7 @@ class StreamActivity : AppCompatActivity()
+ 
+ 		//viewModel.session.attachToTextureView(textureView)
+ 		viewModel.session.attachToSurfaceView(binding.surfaceView)
++		subs = SubsOverlay.attachIfRequested(this, intent, binding.mainStreamLayout, binding.surfaceView)
+ 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
+ 		adjustStreamViewAspect()
+ 
+@@ -158,17 +161,21 @@ class StreamActivity : AppCompatActivity()
+ 		super.onResume()
+ 		hideSystemUI()
+ 		viewModel.session.resume()
++		subs?.resume()
+ 	}
+ 
+ 	override fun onPause()
+ 	{
+ 		super.onPause()
++		subs?.pause()
+ 		viewModel.session.pause()
+ 	}
+ 
+ 	override fun onDestroy()
+ 	{
+ 		super.onDestroy()
++		subs?.destroy()
++		subs = null
+ 		controlsJob?.cancel()
+ 	}
+ 
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+index 6ab2beb..b3cd9d0 100644
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">Chiaki</string>
++    <string name="app_name">ترجمة اللعبة بالعربي</string>
+     <string name="title_main">Chiaki 千秋</string>
+     <string name="title_settings">Settings</string>
+     <string name="alert_message_standby_wakeup">The Console is currently in standby mode. Do you want to send a Wakeup packet instead of trying to connect immediately?</string>

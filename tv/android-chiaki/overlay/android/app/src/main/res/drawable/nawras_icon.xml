@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة مؤقتة: شاشة عليها سطرين ترجمة. استبدلها بشعار نورستك النهائي -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0E1420" android:pathData="M18,10h72a8,8 0 0 1 8,8v72a8,8 0 0 1 -8,8h-72a8,8 0 0 1 -8,-8v-72a8,8 0 0 1 8,-8z"/>
+    <path android:fillColor="#2DD4BF" android:pathData="M44,30l22,13l-22,13z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M24,68h60a4,4 0 0 1 0,8h-60a4,4 0 0 1 0,-8z"/>
+    <path android:fillColor="#9AA6B8" android:pathData="M36,82h36a3,3 0 0 1 0,6h-36a3,3 0 0 1 0,-6z"/>
+</vector>

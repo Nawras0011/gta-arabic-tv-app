@@ -1,0 +1,36 @@
+# Builds the Android TV / Google TV / Fire TV APK.
+# Builds the TV app from tv/android-chiaki (chiaki-ng + patch + overlay + tv/tv.html).
+name: build-tv-apk
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Build tools for the engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler python3-protobuf python3-setuptools
+      - name: Prepare source
+        run: bash tv/android-chiaki/prepare.sh "$GITHUB_WORKSPACE/build-src"
+      - name: Use the NDK and CMake already on the runner
+        run: |
+          NDK=$(ls "$ANDROID_HOME/ndk" | grep '^29\.' | sort -V | tail -1)
+          CMK=$(ls "$ANDROID_HOME/cmake" | grep '^3\.' | sort -V | tail -1)
+          echo "NDK=$NDK CMAKE=$CMK"
+          test -n "$NDK" && test -n "$CMK"
+          G=build-src/android/app/build.gradle
+          sed -i "s/ndkVersion \"[^\"]*\"/ndkVersion \"$NDK\"/; s/version \"3\.22\.1\"/version \"$CMK\"/" "$G"
+          grep -n 'ndkVersion\|version "3' "$G"
+      - name: Build APK
+        working-directory: build-src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-app-debug-apk
+          path: build-src/android/app/build/outputs/apk/debug/*.apk

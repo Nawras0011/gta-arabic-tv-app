@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- صورة التطبيق في قائمة أندرويد تي في (320×180). مؤقتة: استبدلها بتصميم نورستك النهائي -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#0E1420" android:pathData="M0,0h320v180h-320z"/>
+    <path android:fillColor="#16324A" android:pathData="M0,120 C80,95 160,140 320,105 L320,180 L0,180 Z"/>
+    <path android:fillColor="#2DD4BF" android:pathData="M146,34l34,20l-34,20z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M70,104h180a7,7 0 0 1 0,14h-180a7,7 0 0 1 0,-14z"/>
+    <path android:fillColor="#9AA6B8" android:pathData="M110,128h100a5,5 0 0 1 0,10h-100a5,5 0 0 1 0,-10z"/>
+</vector>
